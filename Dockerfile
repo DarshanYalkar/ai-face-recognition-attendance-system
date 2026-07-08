@@ -11,7 +11,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     cmake \
     gfortran \
     libgraphicsmagick1-dev \
-    libatlas-base-dev \
+    libatlas-dev \
     libavcodec-dev \
     libavformat-dev \
     libswscale-dev \
@@ -23,7 +23,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libpng-dev \
     libtiff-dev \
     libgtk-3-dev \
-    libgl1-mesa-glx \
+    libgl1 \
     libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/*
 
