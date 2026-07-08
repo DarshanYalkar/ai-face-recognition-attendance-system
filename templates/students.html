@@ -1,0 +1,365 @@
+{% extends 'base.html' %}
+
+{% block title %}Student Registry - AURA AI{% endblock %}
+{% block page_heading %}Student Registry{% endblock %}
+
+{% block content %}
+<div class="container-fluid animate__animated animate__fadeIn">
+
+    {% if action in ['new', 'edit'] %}
+    <!-- ==========================================
+         CREATE / EDIT STUDENT VIEW
+         ========================================== -->
+    <div class="row">
+        <div class="col-lg-7">
+            <div class="glass-panel p-4 mb-4">
+                <h4 class="fw-bold mb-4 text-white">
+                    <i class="fas {% if action == 'new' %}fa-user-plus text-cyan{% else %}fa-user-edit text-purple{% endif %} me-2"></i>
+                    {% if action == 'new' %}Register New Student{% else %}Modify Student Details{% endif %}
+                </h4>
+                
+                <form action="{% if action == 'new' %}{{ url_for('student_create') }}{% else %}{{ url_for('student_update', student_id=student.student_id) }}{% endif %}" method="POST" id="studentForm">
+                    <div class="row g-3">
+                        <!-- Student ID -->
+                        <div class="col-md-6">
+                            <label class="form-label text-muted small">Student ID (Unique)</label>
+                            <input type="text" id="form_student_id" name="student_id" class="form-control form-glass" 
+                                   value="{{ student.student_id if student else '' }}" placeholder="STU1001" required 
+                                   {% if action == 'edit' %}readonly{% endif %}>
+                        </div>
+                        
+                        <!-- Roll Number -->
+                        <div class="col-md-6">
+                            <label class="form-label text-muted small">Roll Number (Unique)</label>
+                            <input type="text" name="roll_number" class="form-control form-glass" 
+                                   value="{{ student.roll_number if student else '' }}" placeholder="2026-CSE-42" required>
+                        </div>
+                        
+                        <!-- Name -->
+                        <div class="col-12">
+                            <label class="form-label text-muted small">Full Name</label>
+                            <input type="text" name="name" class="form-control form-glass" 
+                                   value="{{ student.name if student else '' }}" placeholder="Alex Mercer" required>
+                        </div>
+                        
+                        <!-- Department -->
+                        <div class="col-md-6">
+                            <label class="form-label text-muted small">Department</label>
+                            <select name="department" class="form-select form-glass" required>
+                                <option value="" disabled {% if not student %}selected{% endif %}>Select Dept</option>
+                                <option value="Computer Science" {% if student and student.department == 'Computer Science' %}selected{% endif %}>Computer Science</option>
+                                <option value="Information Tech" {% if student and student.department == 'Information Tech' %}selected{% endif %}>Information Tech</option>
+                                <option value="Electronics" {% if student and student.department == 'Electronics' %}selected{% endif %}>Electronics</option>
+                                <option value="Mechanical" {% if student and student.department == 'Mechanical' %}selected{% endif %}>Mechanical</option>
+                                <option value="Civil Eng" {% if student and student.department == 'Civil Eng' %}selected{% endif %}>Civil Eng</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Semester -->
+                        <div class="col-md-6">
+                            <label class="form-label text-muted small">Semester</label>
+                            <select name="semester" class="form-select form-glass" required>
+                                <option value="" disabled {% if not student %}selected{% endif %}>Select Semester</option>
+                                <option value="Semester 1" {% if student and student.semester == 'Semester 1' %}selected{% endif %}>Semester 1</option>
+                                <option value="Semester 2" {% if student and student.semester == 'Semester 2' %}selected{% endif %}>Semester 2</option>
+                                <option value="Semester 3" {% if student and student.semester == 'Semester 3' %}selected{% endif %}>Semester 3</option>
+                                <option value="Semester 4" {% if student and student.semester == 'Semester 4' %}selected{% endif %}>Semester 4</option>
+                                <option value="Semester 5" {% if student and student.semester == 'Semester 5' %}selected{% endif %}>Semester 5</option>
+                                <option value="Semester 6" {% if student and student.semester == 'Semester 6' %}selected{% endif %}>Semester 6</option>
+                                <option value="Semester 7" {% if student and student.semester == 'Semester 7' %}selected{% endif %}>Semester 7</option>
+                                <option value="Semester 8" {% if student and student.semester == 'Semester 8' %}selected{% endif %}>Semester 8</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Email -->
+                        <div class="col-md-6">
+                            <label class="form-label text-muted small">Email Address</label>
+                            <input type="email" name="email" class="form-control form-glass" 
+                                   value="{{ student.email if student else '' }}" placeholder="alex@univ.edu" required>
+                        </div>
+                        
+                        <!-- Phone -->
+                        <div class="col-md-6">
+                            <label class="form-label text-muted small">Phone Number</label>
+                            <input type="text" name="phone" class="form-control form-glass" 
+                                   value="{{ student.phone if student else '' }}" placeholder="+1234567890" required>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4 pt-3 border-top border-secondary-subtle d-flex gap-3">
+                        <button type="submit" class="btn-glass-primary px-4" id="saveStudentBtn" {% if action == 'new' %}disabled{% endif %}>
+                            <i class="fas fa-save me-2"></i>Save Student
+                        </button>
+                        <a href="{{ url_for('students_list') }}" class="btn-glass text-muted">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Live Face Registration Scanner Panel -->
+        <div class="col-lg-5">
+            <div class="glass-panel p-4 mb-4 text-center">
+                <h5 class="fw-bold text-white text-start mb-3">
+                    <i class="fas fa-id-card text-cyan me-2"></i>Biometric Verification
+                </h5>
+                
+                <div class="webcam-container mb-3" style="max-height: 280px;">
+                    <!-- Static graphic before stream start -->
+                    <div id="scan_placeholder" class="text-center p-4">
+                        <i class="fas fa-camera-retro text-muted mb-3" style="font-size: 3rem;"></i>
+                        <p class="text-muted small mb-0">Provide student credentials on the left, then click Scan Face to log biometric frames.</p>
+                    </div>
+                    
+                    <!-- Web camera stream boundary -->
+                    <img id="register_feed" class="webcam-feed d-none" src="" alt="Webcam Registration Stream">
+                    
+                    <div class="camera-overlay d-none" id="scan_overlay">
+                        <span class="dot blink"></span>
+                        <span class="text-white small">SCANNING BIOMETRICS</span>
+                    </div>
+                </div>
+
+                <!-- Registration Progress -->
+                <div class="mb-3 d-none" id="progress_wrapper">
+                    <div class="d-flex justify-content-between text-muted small mb-1">
+                        <span>Scanning facial vectors...</span>
+                        <span id="scan_count">0/20</span>
+                    </div>
+                    <div class="progress" style="height: 6px; background: rgba(255,255,255,0.05);">
+                        <div class="progress-bar" id="scan_bar" role="progressbar" style="width: 0%; background: linear-gradient(to right, var(--neon-cyan), var(--neon-purple));"></div>
+                    </div>
+                </div>
+                
+                <div class="d-grid gap-2">
+                    <button type="button" class="btn-glass" id="startScanBtn">
+                        <i class="fas fa-fingerprint me-2 text-cyan"></i>Scan Facial Encodings
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% else %}
+    <!-- ==========================================
+         LIST VIEW MODE
+         ========================================== -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="glass-panel p-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                
+                <!-- Search & Filters Form -->
+                <form action="{{ url_for('students_list') }}" method="GET" class="d-flex flex-wrap gap-2 align-items-center mb-0">
+                    <div style="min-width: 250px;">
+                        <input type="text" name="query" class="form-control form-glass" 
+                               value="{{ request.args.get('query', '') }}" placeholder="Search ID, Name, Roll No...">
+                    </div>
+                    
+                    <div>
+                        <select name="department" class="form-select form-glass">
+                            <option value="">All Departments</option>
+                            <option value="Computer Science" {% if request.args.get('department') == 'Computer Science' %}selected{% endif %}>Computer Science</option>
+                            <option value="Information Tech" {% if request.args.get('department') == 'Information Tech' %}selected{% endif %}>Information Tech</option>
+                            <option value="Electronics" {% if request.args.get('department') == 'Electronics' %}selected{% endif %}>Electronics</option>
+                            <option value="Mechanical" {% if request.args.get('department') == 'Mechanical' %}selected{% endif %}>Mechanical</option>
+                            <option value="Civil Eng" {% if request.args.get('department') == 'Civil Eng' %}selected{% endif %}>Civil Eng</option>
+                        </select>
+                    </div>
+                    
+                    <button type="submit" class="btn-glass">
+                        <i class="fas fa-filter me-2 text-cyan"></i>Apply
+                    </button>
+                    {% if request.args.get('query') or request.args.get('department') %}
+                        <a href="{{ url_for('students_list') }}" class="btn-glass text-muted">Clear</a>
+                    {% endif %}
+                </form>
+
+                <div>
+                    <a href="{{ url_for('students_list') }}?action=new" class="btn-glass-primary">
+                        <i class="fas fa-plus me-2"></i>Add Student
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="glass-panel p-4">
+                <div class="glass-table-container">
+                    <table class="glass-table">
+                        <thead>
+                            <tr>
+                                <th>Photo</th>
+                                <th>Student ID</th>
+                                <th>Roll Number</th>
+                                <th>Name</th>
+                                <th>Department</th>
+                                <th>Semester</th>
+                                <th>Email</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if students %}
+                                {% for s in students %}
+                                <tr>
+                                    <td>
+                                        <img src="{{ s.photo_path if s.photo_path else 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png' }}" 
+                                             alt="Student Avatar" class="profile-avatar border border-cyan" style="width: 40px; height: 40px;">
+                                    </td>
+                                    <td class="fw-bold text-cyan">{{ s.student_id }}</td>
+                                    <td>{{ s.roll_number }}</td>
+                                    <td>{{ s.name }}</td>
+                                    <td>{{ s.department }}</td>
+                                    <td>{{ s.semester }}</td>
+                                    <td class="small">{{ s.email }}</td>
+                                    <td>
+                                        <div class="d-flex gap-2">
+                                            <a href="{{ url_for('students_list') }}?action=edit&student_id={{ s.student_id }}" class="btn btn-sm btn-glass py-1 px-2" title="Edit Student">
+                                                <i class="fas fa-edit text-purple"></i>
+                                            </a>
+                                            <button onclick="confirmDelete('{{ s.student_id }}', '{{ s.name }}')" class="btn btn-sm btn-glass-danger py-1 px-2" title="Delete Student">
+                                                <i class="fas fa-trash-alt text-danger"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="8" class="text-center text-muted py-5">
+                                        <i class="fas fa-user-slash fa-2x mb-3 text-muted"></i>
+                                        <p class="mb-0 small">No students registered in database. Add new student profiles to get started.</p>
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                {% if total_pages > 1 %}
+                <div class="d-flex justify-content-between align-items-center mt-4">
+                    <span class="text-muted small">Showing Page {{ page }} of {{ total_pages }}</span>
+                    <nav aria-label="Page navigation">
+                        <ul class="pagination mb-0">
+                            <!-- Prev -->
+                            <li class="page-item {% if page == 1 %}disabled{% endif %}">
+                                <a class="page-link btn-glass py-1 px-3 text-muted" href="{{ url_for('students_list', page=page-1, query=request.args.get('query',''), department=request.args.get('department','')) }}">Previous</a>
+                            </li>
+                            <!-- Next -->
+                            <li class="page-item {% if page == total_pages %}disabled{% endif %}">
+                                <a class="page-link btn-glass py-1 px-3 text-muted" href="{{ url_for('students_list', page=page+1, query=request.args.get('query',''), department=request.args.get('department','')) }}">Next</a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if action == 'new' %}
+<script>
+    const startScanBtn = document.getElementById('startScanBtn');
+    const registerFeed = document.getElementById('register_feed');
+    const scanPlaceholder = document.getElementById('scan_placeholder');
+    const scanOverlay = document.getElementById('scan_overlay');
+    const progressWrapper = document.getElementById('progress_wrapper');
+    const scanCount = document.getElementById('scan_count');
+    const scanBar = document.getElementById('scan_bar');
+    const saveStudentBtn = document.getElementById('saveStudentBtn');
+    const formStudentId = document.getElementById('form_student_id');
+
+    let pollInterval = null;
+
+    startScanBtn.addEventListener('click', function () {
+        const studentId = formStudentId.value.trim();
+        if (!studentId) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Required Field Missing',
+                text: 'Please input a unique Student ID before scanning facial patterns.',
+                background: '#1e1b4b',
+                color: '#f8fafc'
+            });
+            return;
+        }
+
+        // Toggle UI modes to capturing state
+        scanPlaceholder.classList.add('d-none');
+        registerFeed.classList.remove('d-none');
+        scanOverlay.classList.remove('d-none');
+        progressWrapper.classList.remove('d-none');
+        startScanBtn.disabled = true;
+        
+        // Start streaming webcam registering frames
+        registerFeed.src = `/video_feed/register/${studentId}`;
+
+        // Periodically poll registration status from backend
+        pollInterval = setInterval(function () {
+            fetch(`/api/register_status/${studentId}`)
+                .then(res => res.json())
+                .then(data => {
+                    const count = data.count || 0;
+                    const status = data.status || 'idle';
+                    
+                    scanCount.textContent = `${count}/20`;
+                    scanBar.style.width = `${(count / 20) * 100}%`;
+
+                    if (status === 'completed' || count >= 20) {
+                        clearInterval(pollInterval);
+                        registerFeed.src = '';
+                        registerFeed.classList.add('d-none');
+                        scanPlaceholder.classList.remove('d-none');
+                        scanPlaceholder.innerHTML = `
+                            <i class="fas fa-check-circle text-success mb-3 animate__animated animate__bounceIn" style="font-size: 3rem;"></i>
+                            <h5 class="text-success">Scan Success!</h5>
+                            <p class="text-muted small">20 high-fidelity facial vector mappings recorded into memory.</p>
+                        `;
+                        scanOverlay.classList.add('d-none');
+                        startScanBtn.innerHTML = '<i class="fas fa-redo me-2 text-cyan"></i>Rescan Facial Vectors';
+                        startScanBtn.disabled = false;
+                        saveStudentBtn.disabled = false; // Enable database submission
+                        
+                        showToast("Facial registration frame capture complete!", "success");
+                    }
+                })
+                .catch(err => {
+                    console.error("Scanning state check error:", err);
+                });
+        }, 1000);
+    });
+</script>
+{% endif %}
+
+<script>
+    // Delete validation helper
+    function confirmDelete(studentId, name) {
+        Swal.fire({
+            title: 'Delete Student Profile?',
+            text: `This will permanently wipe ${name} (${studentId}) and all their historical attendance logs from the servers.`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#ef4444',
+            cancelButtonColor: 'rgba(255,255,255,0.05)',
+            confirmButtonText: 'Yes, Wipe Record',
+            cancelButtonText: 'Abort',
+            background: '#1e1b4b',
+            color: '#f8fafc'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                // Post form deletion redirector
+                window.location.href = `/student_delete/${studentId}`;
+            }
+        });
+    }
+</script>
+{% endblock %}

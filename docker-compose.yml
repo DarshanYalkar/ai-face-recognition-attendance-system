@@ -1,0 +1,18 @@
+version: '3.8'
+
+services:
+  web:
+    build: .
+    container_name: aura_ai_attendance
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./instance:/app/instance
+      - ./static/faces:/app/static/faces
+      - ./static/uploads:/app/static/uploads
+      - ./exports:/app/exports
+      - ./logs:/app/logs
+    environment:
+      - SECRET_KEY=ai-face-recognition-attendance-secret-key
+      - FLASK_ENV=production
+    restart: always

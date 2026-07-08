@@ -1,0 +1,256 @@
+{% extends 'base.html' %}
+
+{% block title %}Attendance Reports - AURA AI{% endblock %}
+{% block page_heading %}Attendance Reports{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* CSS Print Overrides */
+    @media print {
+        body {
+            background: white !important;
+            color: black !important;
+        }
+        .sidebar, .main-navbar, .filter-section, .btn-glass, .btn-glass-primary, .action-cell, .pagination {
+            display: none !important;
+        }
+        .main-wrapper {
+            margin-left: 0 !important;
+            padding: 0 !important;
+        }
+        .glass-panel {
+            background: none !important;
+            border: none !important;
+            box-shadow: none !important;
+            backdrop-filter: none !important;
+        }
+        .glass-table {
+            color: black !important;
+            border: 1px solid #ddd !important;
+        }
+        .glass-table th {
+            background: #f5f5f5 !important;
+            color: black !important;
+            border-bottom: 2px solid #000 !important;
+        }
+        .glass-table td {
+            border-bottom: 1px solid #ddd !important;
+        }
+        .status-badge {
+            border: none !important;
+            background: none !important;
+            padding: 0 !important;
+            color: black !important;
+            font-weight: bold !important;
+        }
+        .print-header {
+            display: block !important;
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+    }
+    
+    .print-header {
+        display: none;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Print Header (Hidden on screen) -->
+<div class="print-header">
+    <h2>AURA AI - BIOMETRIC ATTENDANCE RECORD SHEET</h2>
+    <p>Generated on: {{ current_time }}</p>
+    <hr>
+</div>
+
+<div class="container-fluid animate__animated animate__fadeIn">
+    <!-- 1. Filters Section -->
+    <div class="row mb-4 filter-section">
+        <div class="col-12">
+            <div class="glass-panel p-4">
+                <form action="{{ url_for('reports_view') }}" method="GET" class="row g-3 align-items-end" id="filterForm">
+                    <!-- Date Range -->
+                    <div class="col-md-3 col-sm-6">
+                        <label class="form-label text-muted small">Start Date</label>
+                        <input type="date" name="start_date" class="form-control form-glass" 
+                               value="{{ request.args.get('start_date', '') }}">
+                    </div>
+                    <div class="col-md-3 col-sm-6">
+                        <label class="form-label text-muted small">End Date</label>
+                        <input type="date" name="end_date" class="form-control form-glass" 
+                               value="{{ request.args.get('end_date', '') }}">
+                    </div>
+                    
+                    <!-- Department -->
+                    <div class="col-md-2 col-sm-6">
+                        <label class="form-label text-muted small">Department</label>
+                        <select name="department" class="form-select form-glass">
+                            <option value="">All Departments</option>
+                            <option value="Computer Science" {% if request.args.get('department') == 'Computer Science' %}selected{% endif %}>Computer Science</option>
+                            <option value="Information Tech" {% if request.args.get('department') == 'Information Tech' %}selected{% endif %}>Information Tech</option>
+                            <option value="Electronics" {% if request.args.get('department') == 'Electronics' %}selected{% endif %}>Electronics</option>
+                            <option value="Mechanical" {% if request.args.get('department') == 'Mechanical' %}selected{% endif %}>Mechanical</option>
+                            <option value="Civil Eng" {% if request.args.get('department') == 'Civil Eng' %}selected{% endif %}>Civil Eng</option>
+                        </select>
+                    </div>
+
+                    <!-- Search Input -->
+                    <div class="col-md-2 col-sm-6">
+                        <label class="form-label text-muted small">Search Student</label>
+                        <input type="text" name="query" class="form-control form-glass" 
+                               value="{{ request.args.get('query', '') }}" placeholder="Name, ID...">
+                    </div>
+                    
+                    <!-- Filter Buttons -->
+                    <div class="col-md-2 col-sm-12 d-flex gap-2">
+                        <button type="submit" class="btn-glass flex-grow-1">
+                            <i class="fas fa-search me-1 text-cyan"></i>Search
+                        </button>
+                        {% if request.args.get('start_date') or request.args.get('end_date') or request.args.get('department') or request.args.get('query') %}
+                            <a href="{{ url_for('reports_view') }}" class="btn-glass text-muted" title="Clear Filters">
+                                <i class="fas fa-rotate-left"></i>
+                            </a>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Export & Print Row -->
+    <div class="row mb-4 filter-section">
+        <div class="col-12">
+            <div class="glass-panel p-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <span class="text-muted small">
+                    <i class="fas fa-info-circle text-cyan me-1"></i>Found <strong>{{ total_records }}</strong> historical log logs.
+                </span>
+                
+                <div class="d-flex gap-2">
+                    <button onclick="window.print()" class="btn-glass">
+                        <i class="fas fa-print text-white me-2"></i>Print / Save PDF
+                    </button>
+                    
+                    <!-- Pass search parameters to excel export -->
+                    <a href="{{ url_for('export_attendance', file_format='excel', start_date=request.args.get('start_date',''), end_date=request.args.get('end_date',''), department=request.args.get('department',''), query=request.args.get('query','')) }}" class="btn-glass">
+                        <i class="far fa-file-excel text-success me-2"></i>Export Excel
+                    </a>
+                    
+                    <a href="{{ url_for('export_attendance', file_format='csv', start_date=request.args.get('start_date',''), end_date=request.args.get('end_date',''), department=request.args.get('department',''), query=request.args.get('query','')) }}" class="btn-glass">
+                        <i class="fas fa-file-csv text-cyan me-2"></i>Export CSV
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Logs Table Panel -->
+    <div class="row">
+        <div class="col-12">
+            <div class="glass-panel p-4">
+                <div class="glass-table-container">
+                    <table class="glass-table">
+                        <thead>
+                            <tr>
+                                <th>Student ID</th>
+                                <th>Roll Number</th>
+                                <th>Name</th>
+                                <th>Department</th>
+                                <th>Date</th>
+                                <th>Time</th>
+                                <th>Attendance Status</th>
+                                <th class="action-cell">Manual Override</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if records %}
+                                {% for r in records %}
+                                <tr>
+                                    <td class="fw-bold text-cyan">{{ r.student_id }}</td>
+                                    <td class="small">{{ r.roll_number }}</td>
+                                    <td>{{ r.name }}</td>
+                                    <td>{{ r.department }}</td>
+                                    <td>{{ r.date }}</td>
+                                    <td>{{ r.time }}</td>
+                                    <td>
+                                        <span class="status-badge {{ r.status.lower() }}" id="badge_{{ r.id }}">
+                                            {{ r.status }}
+                                        </span>
+                                    </td>
+                                    <td class="action-cell">
+                                        <select class="form-select form-glass form-select-sm" style="width: auto; max-width: 120px;" 
+                                                onchange="updateStatus('{{ r.id }}', this.value)">
+                                            <option value="Present" {% if r.status == 'Present' %}selected{% endif %}>Present</option>
+                                            <option value="Late" {% if r.status == 'Late' %}selected{% endif %}>Late</option>
+                                            <option value="Absent" {% if r.status == 'Absent' %}selected{% endif %}>Absent</option>
+                                        </select>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="8" class="text-center text-muted py-5 small">
+                                        <i class="fas fa-file-excel fa-2x mb-3 text-muted"></i>
+                                        <p class="mb-0">No historical log entries match the search filters.</p>
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                {% if total_pages > 1 %}
+                <div class="d-flex justify-content-between align-items-center mt-4">
+                    <span class="text-muted small">Showing Page {{ page }} of {{ total_pages }}</span>
+                    <nav aria-label="Page navigation" class="pagination">
+                        <ul class="pagination mb-0">
+                            <li class="page-item {% if page == 1 %}disabled{% endif %}">
+                                <a class="page-link btn-glass py-1 px-3 text-muted" href="{{ url_for('reports_view', page=page-1, start_date=request.args.get('start_date',''), end_date=request.args.get('end_date',''), department=request.args.get('department',''), query=request.args.get('query','')) }}">Previous</a>
+                            </li>
+                            <li class="page-item {% if page == total_pages %}disabled{% endif %}">
+                                <a class="page-link btn-glass py-1 px-3 text-muted" href="{{ url_for('reports_view', page=page+1, start_date=request.args.get('start_date',''), end_date=request.args.get('end_date',''), department=request.args.get('department',''), query=request.args.get('query','')) }}">Next</a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Manual status override updater API
+    function updateStatus(id, newStatus) {
+        fetch('/api/attendance/update', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                id: id,
+                status: newStatus
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                // Update label badge style class
+                const badge = document.getElementById(`badge_${id}`);
+                badge.className = `status-badge ${newStatus.toLowerCase()}`;
+                badge.textContent = newStatus;
+                showToast("Log entry updated successfully!", "success");
+            } else {
+                showToast("Failed to modify logs: " + data.message, "error");
+            }
+        })
+        .catch(err => {
+            console.error("API error:", err);
+            showToast("Failed to communicate with API server", "error");
+        });
+    }
+</script>
+{% endblock %}

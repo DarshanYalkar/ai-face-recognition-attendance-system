@@ -1,0 +1,409 @@
+{% extends 'base.html' %}
+
+{% block title %}AURA AI - Face Recognition Attendance System{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Landing page overrides - hide sidebar margins */
+    .main-wrapper {
+        margin-left: 0 !important;
+    }
+    
+    .landing-nav {
+        height: 80px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0 4rem;
+        position: sticky;
+        top: 0;
+        z-index: 1000;
+        background: rgba(9, 13, 22, 0.4);
+        backdrop-filter: blur(16px);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    
+    @media (max-width: 768px) {
+        .landing-nav {
+            padding: 0 1.5rem;
+        }
+    }
+    
+    .nav-links {
+        list-style: none;
+        display: flex;
+        gap: 2rem;
+        align-items: center;
+        margin-bottom: 0;
+    }
+    .nav-links a {
+        color: var(--text-muted);
+        text-decoration: none;
+        font-weight: 500;
+        transition: color 0.2s ease;
+    }
+    .nav-links a:hover {
+        color: var(--neon-cyan);
+    }
+    
+    .feature-card {
+        padding: 2.5rem 1.5rem;
+        text-align: center;
+        height: 100%;
+        transition: transform 0.3s ease;
+    }
+    
+    .feature-card:hover {
+        transform: translateY(-5px);
+    }
+    
+    .feature-icon-wrapper {
+        width: 60px;
+        height: 60px;
+        background: linear-gradient(135deg, rgba(34, 211, 238, 0.15), rgba(192, 132, 252, 0.15));
+        border: 1px solid var(--panel-border);
+        border-radius: 14px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 1.6rem;
+        margin: 0 auto 1.5rem auto;
+        color: var(--neon-cyan);
+        box-shadow: 0 0 15px rgba(34, 211, 238, 0.15);
+    }
+    
+    .workflow-step {
+        position: relative;
+        text-align: center;
+        padding: 2rem 1rem;
+    }
+    
+    .step-number {
+        font-size: 3.5rem;
+        font-weight: 800;
+        background: linear-gradient(to bottom, rgba(34, 211, 238, 0.2), transparent);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        line-height: 1;
+        margin-bottom: 0.5rem;
+    }
+    
+    .tech-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.6rem 1.2rem;
+        border-radius: 30px;
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid var(--panel-border);
+        margin: 0.5rem;
+        font-weight: 500;
+        font-size: 0.95rem;
+    }
+    .tech-pill i {
+        color: var(--neon-cyan);
+    }
+    
+    .footer {
+        border-top: 1px solid var(--panel-border);
+        padding: 3rem 0;
+        background: rgba(0,0,0,0.2);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="landing-container animate__animated animate__fadeIn">
+    <!-- Navbar -->
+    <nav class="landing-nav">
+        <div class="brand-section mb-0">
+            <div class="brand-logo">
+                <i class="fas fa-microchip"></i>
+            </div>
+            <span class="brand-name">AURA AI</span>
+        </div>
+        
+        <ul class="nav-links d-none d-lg-flex">
+            <li><a href="#features">Features</a></li>
+            <li><a href="#workflow">Workflow</a></li>
+            <li><a href="#technology">Technology</a></li>
+            <li><a href="#faq">FAQ</a></li>
+            <li><a href="#contact">Contact</a></li>
+        </ul>
+        
+        <div>
+            {% if session.get('logged_in') %}
+                <a href="{{ url_for('dashboard') }}" class="btn-glass-primary">
+                    <i class="fas fa-chart-line me-2"></i>Dashboard
+                </a>
+            {% else %}
+                <a href="{{ url_for('login') }}" class="btn-glass-primary">
+                    <i class="fas fa-sign-in-alt me-2"></i>Admin Login
+                </a>
+            {% endif %}
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero-section text-center">
+        <div class="hero-glow"></div>
+        <div class="hero-glow-left"></div>
+        
+        <div class="container">
+            <div class="row justify-content-center">
+                <div class="col-lg-10">
+                    <div class="badge bg-dark border border-secondary text-cyan px-3 py-2 mb-4 rounded-pill animate__animated animate__zoomIn">
+                        <i class="fas fa-sparkles me-2"></i>Next Generation Attendance Management
+                    </div>
+                    
+                    <h1 class="display-3 fw-extrabold mb-4 text-white animate-text">
+                        AI-Powered <span style="background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Face Recognition</span> Attendance System
+                    </h1>
+                    
+                    <p class="lead text-muted mb-5 mx-auto" style="max-width: 700px;">
+                        A state-of-the-art biological verification platform. Automate attendance recording, generate real-time analytics reports, and streamline personnel logs with high confidence and secure data structures.
+                    </p>
+                    
+                    <div class="d-flex justify-content-center gap-3 mb-5">
+                        <a href="{{ url_for('login') }}" class="btn-glass-primary btn-lg px-4 py-3">
+                            <i class="fas fa-rocket me-2"></i>Get Started Now
+                        </a>
+                        <a href="#features" class="btn-glass btn-lg px-4 py-3">
+                            <i class="fas fa-info-circle me-2"></i>Explore Features
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Dashboard Mockup Image/Graphic -->
+            <div class="row justify-content-center mt-5">
+                <div class="col-lg-9 animate__animated animate__fadeInUp animate__delay-1s">
+                    <div class="glass-panel p-2 shadow-2xl">
+                        <div class="bg-black rounded-lg overflow-hidden border border-secondary" style="aspect-ratio: 16/9; background-image: url('https://images.unsplash.com/photo-1531297484001-80022131f5a1?auto=format&fit=crop&w=1200&q=80'); background-size: cover; background-position: center; position: relative;">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black to-transparent opacity-60"></div>
+                            <div class="position-absolute bottom-0 start-0 p-4 text-start">
+                                <h4 class="text-white fw-bold mb-1"><i class="fas fa-lock me-2 text-cyan"></i>Bio-Secure Dashboard</h4>
+                                <p class="text-muted mb-0 small">Real-time matching engine rendering biometric reports in SQLite storage.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features" class="py-5 my-5">
+        <div class="container">
+            <div class="text-center mb-5">
+                <h2 class="fw-bold display-5 text-white">System Features</h2>
+                <div class="mx-auto" style="width: 60px; height: 3px; background: linear-gradient(90deg, var(--neon-cyan), var(--neon-purple));"></div>
+                <p class="text-muted mt-3">Tailored with high efficiency to meet all organizational attendance logs.</p>
+            </div>
+            
+            <div class="row g-4">
+                <div class="col-md-6 col-lg-3">
+                    <div class="glass-panel feature-card">
+                        <div class="feature-icon-wrapper">
+                            <i class="fas fa-bolt"></i>
+                        </div>
+                        <h4 class="fw-bold mb-3">Instant Recognition</h4>
+                        <p class="text-muted small mb-0">Processes camera frames instantly, recognizing registered users in milliseconds under typical configurations.</p>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-3">
+                    <div class="glass-panel feature-card">
+                        <div class="feature-icon-wrapper">
+                            <i class="fas fa-chart-pie"></i>
+                        </div>
+                        <h4 class="fw-bold mb-3">Live Analytics</h4>
+                        <p class="text-muted small mb-0">Renders attendance distributions, monthly reports, and department insights via responsive Chart.js.</p>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-3">
+                    <div class="glass-panel feature-card">
+                        <div class="feature-icon-wrapper">
+                            <i class="fas fa-shield-halved"></i>
+                        </div>
+                        <h4 class="fw-bold mb-3">Anti-Spoof Security</h4>
+                        <p class="text-muted small mb-0">Password hashing, CSRF filters, protected admin endpoints, and dual-layered facial authentication engines.</p>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-3">
+                    <div class="glass-panel feature-card">
+                        <div class="feature-icon-wrapper">
+                            <i class="fas fa-file-export"></i>
+                        </div>
+                        <h4 class="fw-bold mb-3">Flexible Export</h4>
+                        <p class="text-muted small mb-0">Extract comprehensive Excel spreadsheets, CSV data logs, and print-ready PDF reports with single triggers.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Workflow Section -->
+    <section id="workflow" class="py-5 my-5">
+        <div class="container">
+            <div class="text-center mb-5">
+                <h2 class="fw-bold display-5 text-white">How It Works</h2>
+                <div class="mx-auto" style="width: 60px; height: 3px; background: linear-gradient(90deg, var(--neon-cyan), var(--neon-purple));"></div>
+            </div>
+            
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <div class="glass-panel workflow-step">
+                        <div class="step-number">01</div>
+                        <h4 class="fw-bold text-white mb-2">Register Face</h4>
+                        <p class="text-muted small mb-0">Fill in basic student credentials. The camera opens and captures 20 samples to identify the facial profile.</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="glass-panel workflow-step">
+                        <div class="step-number">02</div>
+                        <h4 class="fw-bold text-white mb-2">Train System</h4>
+                        <p class="text-muted small mb-0">The backend extracts key vectors and trains the recognition engine using optimized LBPH / deep networks.</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="glass-panel workflow-step">
+                        <div class="step-number">03</div>
+                        <h4 class="fw-bold text-white mb-2">Track Attendance</h4>
+                        <p class="text-muted small mb-0">Open the live feed camera. The system identifies faces continuously and logs attendance logs instantly.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Technology Stack Section -->
+    <section id="technology" class="py-5 my-5 text-center">
+        <div class="container">
+            <div class="text-center mb-5">
+                <h2 class="fw-bold display-5 text-white">Tech Stack</h2>
+                <div class="mx-auto" style="width: 60px; height: 3px; background: linear-gradient(90deg, var(--neon-cyan), var(--neon-purple));"></div>
+            </div>
+            
+            <div class="d-flex flex-wrap justify-content-center">
+                <span class="tech-pill"><i class="fab fa-python me-1"></i> Python 3.11+</span>
+                <span class="tech-pill"><i class="fas fa-server me-1"></i> Flask</span>
+                <span class="tech-pill"><i class="fas fa-database me-1"></i> SQLite</span>
+                <span class="tech-pill"><i class="fas fa-camera me-1"></i> OpenCV</span>
+                <span class="tech-pill"><i class="fas fa-brain me-1"></i> Face Recognition</span>
+                <span class="tech-pill"><i class="fas fa-chart-bar me-1"></i> NumPy / Pandas</span>
+                <span class="tech-pill"><i class="fab fa-bootstrap me-1"></i> Bootstrap 5</span>
+                <span class="tech-pill"><i class="fas fa-wave-square me-1"></i> GSAP</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- FAQs Section -->
+    <section id="faq" class="py-5 my-5">
+        <div class="container" style="max-width: 800px;">
+            <div class="text-center mb-5">
+                <h2 class="fw-bold display-5 text-white">FAQ</h2>
+                <div class="mx-auto" style="width: 60px; height: 3px; background: linear-gradient(90deg, var(--neon-cyan), var(--neon-purple));"></div>
+            </div>
+            
+            <div class="accordion" id="faqAccordion">
+                <div class="accordion-item bg-transparent border-0 mb-3">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed glass-panel text-white fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
+                            Is a camera required on the server?
+                        </button>
+                    </h2>
+                    <div id="faq1" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body text-muted small p-3">
+                            Yes, when running locally, the system uses the connected webcam (camera index 0). In a headless cloud environment, you can configure IP camera streams or mock data values in the settings.
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="accordion-item bg-transparent border-0 mb-3">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed glass-panel text-white fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
+                            How are duplicate attendance logs handled?
+                        </button>
+                    </h2>
+                    <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body text-muted small p-3">
+                            The system limits attendance marking to once per calendar day per student. Any subsequent recognition within the day will only render verification but will not create duplicate logs.
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="accordion-item bg-transparent border-0 mb-3">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed glass-panel text-white fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">
+                            Can I add multiple admin profiles?
+                        </button>
+                    </h2>
+                    <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body text-muted small p-3">
+                            The default admin profile is seeded automatically. You can insert new rows into the sqlite database 'admins' table using standard SQL queries or extensions in the backend developer manual.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section id="contact" class="py-5 my-5">
+        <div class="container" style="max-width: 600px;">
+            <div class="glass-panel p-4">
+                <h3 class="fw-bold mb-4 text-center">Contact Development Team</h3>
+                <form action="#" method="POST">
+                    <div class="mb-3">
+                        <label class="form-label text-muted small">Your Name</label>
+                        <input type="text" class="form-control form-glass" placeholder="John Doe" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-muted small">Your Email</label>
+                        <input type="email" class="form-control form-glass" placeholder="john@example.com" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-muted small">Message</label>
+                        <textarea class="form-control form-glass" rows="4" placeholder="How can we assist you?" required></textarea>
+                    </div>
+                    <button type="submit" class="btn-glass-primary w-100 py-3 justify-content-center">
+                        <i class="fas fa-paper-plane me-2"></i>Send Message
+                    </button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer text-center">
+        <div class="container">
+            <p class="text-muted small mb-0">© 2026 AURA AI Attendance Platform. Built with Flask, SQLite, and OpenCV.</p>
+        </div>
+    </footer>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // GSAP landing page entrance animations
+    gsap.from(".animate-text", {
+        duration: 1, 
+        y: 50, 
+        opacity: 0, 
+        ease: "power3.out",
+        stagger: 0.2
+    });
+    
+    // Accordion clean active headers
+    const accordionButtons = document.querySelectorAll('.accordion-button');
+    accordionButtons.forEach(btn => {
+        btn.addEventListener('click', function() {
+            accordionButtons.forEach(b => {
+                if (b !== btn) {
+                    b.classList.add('collapsed');
+                }
+            });
+        });
+    });
+</script>
+{% endblock %}

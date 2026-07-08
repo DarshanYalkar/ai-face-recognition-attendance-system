@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin Login - AURA AI{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Hide sidebar and navbar during login */
+    .main-wrapper {
+        margin-left: 0 !important;
+    }
+    
+    .login-container {
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        position: relative;
+        padding: 20px;
+    }
+    
+    .login-glow {
+        position: absolute;
+        width: 300px;
+        height: 300px;
+        background: radial-gradient(circle, rgba(192, 132, 252, 0.2) 0%, rgba(34, 211, 238, 0.05) 70%, transparent 100%);
+        z-index: -1;
+        filter: blur(40px);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="login-container">
+    <div class="login-glow animate__animated animate__fadeIn"></div>
+    
+    <div class="glass-panel p-5 animate__animated animate__zoomIn" style="width: 100%; max-width: 440px;">
+        <!-- Brand Header -->
+        <div class="text-center mb-5">
+            <div class="brand-logo mx-auto mb-3" style="width: 48px; height: 48px; font-size: 1.5rem;">
+                <i class="fas fa-microchip"></i>
+            </div>
+            <h3 class="fw-extrabold text-white">Sign In</h3>
+            <p class="text-muted small">Access AURA AI Administrative Console</p>
+        </div>
+        
+        <!-- Form -->
+        <form action="{{ url_for('login') }}" method="POST">
+            <!-- Username -->
+            <div class="mb-4">
+                <label class="form-label text-muted small"><i class="fas fa-user me-2"></i>Username</label>
+                <input type="text" name="username" class="form-control form-glass" placeholder="admin" required autofocus>
+            </div>
+            
+            <!-- Password -->
+            <div class="mb-5">
+                <label class="form-label text-muted small"><i class="fas fa-lock me-2"></i>Password</label>
+                <input type="password" name="password" class="form-control form-glass" placeholder="••••••••" required>
+            </div>
+            
+            <!-- Submit Button -->
+            <button type="submit" class="btn-glass-primary w-100 py-3 mb-4 justify-content-center text-uppercase fw-bold letter-spacing-1">
+                <i class="fas fa-sign-in-alt me-2"></i>Authenticate
+            </button>
+            
+            <!-- Go Back Link -->
+            <div class="text-center">
+                <a href="{{ url_for('landing_page') }}" class="text-muted text-decoration-none small hover-cyan transition-all">
+                    <i class="fas fa-arrow-left me-2"></i>Back to Landing Page
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

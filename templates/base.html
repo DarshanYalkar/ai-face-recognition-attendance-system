@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}AI Face Recognition Attendance System{% endblock %}</title>
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/512/854/854878.png">
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Animate.css -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" rel="stylesheet">
+    <!-- Custom Style CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+    <!-- 1. Page Loader -->
+    <div id="loader-wrapper">
+        <div class="loader animate__animated animate__pulse animate__infinite"></div>
+    </div>
+
+    <div class="app-container">
+        <!-- 2. Sidebar Navigation -->
+        {% if session.get('logged_in') %}
+        <aside class="sidebar glass-panel m-3">
+            <div class="brand-section">
+                <div class="brand-logo">
+                    <i class="fas fa-microchip"></i>
+                </div>
+                <span class="brand-name">AURA AI</span>
+            </div>
+            
+            <ul class="nav-menu">
+                <li>
+                    <a href="{{ url_for('dashboard') }}" class="nav-item-link {% if request.path == url_for('dashboard') %}active{% endif %}">
+                        <i class="fas fa-chart-line"></i>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('students_list') }}" class="nav-item-link {% if request.path == url_for('students_list') %}active{% endif %}">
+                        <i class="fas fa-user-graduate"></i>
+                        <span>Students</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('attendance_session') }}" class="nav-item-link {% if request.path == url_for('attendance_session') %}active{% endif %}">
+                        <i class="fas fa-camera"></i>
+                        <span>Live Attendance</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('reports_view') }}" class="nav-item-link {% if request.path == url_for('reports_view') %}active{% endif %}">
+                        <i class="fas fa-file-invoice"></i>
+                        <span>Reports</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('settings_view') }}" class="nav-item-link {% if request.path == url_for('settings_view') %}active{% endif %}">
+                        <i class="fas fa-sliders-h"></i>
+                        <span>Settings</span>
+                    </a>
+                </li>
+            </ul>
+            
+            <div class="sidebar-footer">
+                <a href="{{ url_for('logout') }}" class="nav-item-link text-danger">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Log Out</span>
+                </a>
+            </div>
+        </aside>
+        {% endif %}
+
+        <!-- 3. Main Content Panel -->
+        <main class="main-wrapper">
+            {% if session.get('logged_in') %}
+            <!-- Top Navbar for Auth Users -->
+            <header class="main-navbar glass-panel">
+                <div class="nav-left">
+                    <button class="btn btn-glass d-lg-none" id="mobile-sidebar-toggle">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <span class="page-title">{% block page_heading %}Control Center{% endblock %}</span>
+                </div>
+                
+                <div class="nav-right">
+                    <!-- Live Clock and Date Widget -->
+                    <div class="clock-widget btn-glass d-none d-md-flex">
+                        <i class="far fa-clock me-1 text-cyan animate__animated animate__pulse animate__infinite"></i>
+                        <span id="live-clock">00:00:00</span>
+                        <span class="mx-2 text-muted">|</span>
+                        <span id="current-day" class="me-1 text-muted">Wednesday</span>
+                        <span id="current-date" class="text-purple">2026-07-08</span>
+                    </div>
+
+                    <!-- Theme Switcher -->
+                    <button class="btn btn-glass" id="theme-toggle-btn" title="Toggle Light/Dark Theme">
+                        <i class="fas fa-sun text-warning"></i>
+                    </button>
+
+                    <!-- Profile Dropdown -->
+                    <div class="user-profile">
+                        <img src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80" alt="Admin Avatar" class="profile-avatar">
+                        <span class="d-none d-sm-inline fw-semibold text-muted">Administrator</span>
+                    </div>
+                </div>
+            </header>
+            {% endif %}
+
+            <!-- Core Content Injected Here -->
+            <div class="content-body animate__animated animate__fadeIn">
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+
+    <!-- Bootstrap 5 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- SweetAlert2 (Toast & Alert Dialogs) -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <!-- GSAP for Smooth Layout Animations -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Global Script JS -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    
+    <!-- Flash Messages Handler -->
+    <script>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    showToast("{{ message }}", "{{ 'success' if category == 'success' else 'error' }}");
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,184 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - AURA AI{% endblock %}
+{% block page_heading %}Management Dashboard{% endblock %}
+
+{% block content %}
+<div class="container-fluid animate__animated animate__fadeIn">
+    <!-- 1. Stats Row -->
+    <div class="row g-4 mb-4">
+        <!-- Card 1: Total Students -->
+        <div class="col-md-6 col-lg-3">
+            <div class="glass-panel metric-card">
+                <div class="metric-details">
+                    <h5>Total Enrolled</h5>
+                    <h2>{{ stats.total_students }}</h2>
+                    <span class="text-muted small">Registered Students</span>
+                </div>
+                <div class="metric-icon blue">
+                    <i class="fas fa-user-graduate"></i>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Card 2: Today Present -->
+        <div class="col-md-6 col-lg-3">
+            <div class="glass-panel metric-card">
+                <div class="metric-details">
+                    <h5>Present Today</h5>
+                    <h2>{{ stats.present }}</h2>
+                    <span class="growth up">
+                        <i class="fas fa-check me-1"></i>{{ stats.raw_present }} Present | {{ stats.raw_late }} Late
+                    </span>
+                </div>
+                <div class="metric-icon success">
+                    <i class="fas fa-user-check"></i>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Card 3: Today Absent -->
+        <div class="col-md-6 col-lg-3">
+            <div class="glass-panel metric-card">
+                <div class="metric-details">
+                    <h5>Absent Today</h5>
+                    <h2>{{ stats.absent }}</h2>
+                    <span class="growth down">
+                        <i class="fas fa-times me-1"></i>Requires Check-in
+                    </span>
+                </div>
+                <div class="metric-icon bg-danger-subtle text-danger border border-danger-subtle">
+                    <i class="fas fa-user-times"></i>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Card 4: Attendance Rate -->
+        <div class="col-md-6 col-lg-3">
+            <div class="glass-panel metric-card">
+                <div class="metric-details">
+                    <h5>Attendance Rate</h5>
+                    <h2>{{ stats.attendance_percentage }}%</h2>
+                    <div class="progress mt-1" style="height: 5px; background: rgba(255,255,255,0.05);">
+                        <div class="progress-bar" role="progressbar" style="width: {{ stats.attendance_percentage }}%; background: linear-gradient(to right, var(--neon-cyan), var(--neon-purple));" aria-valuenow="{{ stats.attendance_percentage }}" aria-valuemin="0" aria-valuemax="100"></div>
+                    </div>
+                </div>
+                <div class="metric-icon cyan">
+                    <i class="fas fa-percentage"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Action Shortcuts Banner -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="glass-panel p-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                <div>
+                    <h4 class="fw-bold mb-1"><i class="fas fa-sparkles text-cyan me-2"></i>Quick Operations</h4>
+                    <p class="text-muted mb-0 small">Launch real-time verification or enroll new members into the AI database.</p>
+                </div>
+                <div class="d-flex flex-wrap gap-3">
+                    <a href="{{ url_for('attendance_session') }}" class="btn-glass-primary">
+                        <i class="fas fa-camera me-2"></i>Start Live Recognition
+                    </a>
+                    <a href="{{ url_for('students_list') }}?action=new" class="btn-glass">
+                        <i class="fas fa-plus me-2"></i>Register New Student
+                    </a>
+                    <a href="{{ url_for('reports_view') }}" class="btn-glass">
+                        <i class="fas fa-file-export me-2"></i>Export Logs
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Charts Dashboard -->
+    <div class="row g-4 mb-4">
+        <!-- Weekly Attendance -->
+        <div class="col-lg-6">
+            <div class="glass-panel p-4">
+                <h5 class="fw-bold text-white mb-4"><i class="fas fa-chart-bar text-cyan me-2"></i>Weekly Attendance Analysis</h5>
+                <div style="height: 280px; position: relative;">
+                    <canvas id="weeklyChart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Monthly Rate -->
+        <div class="col-lg-6">
+            <div class="glass-panel p-4">
+                <h5 class="fw-bold text-white mb-4"><i class="fas fa-chart-line text-purple me-2"></i>Monthly Performance Index</h5>
+                <div style="height: 280px; position: relative;">
+                    <canvas id="monthlyChart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Department Breakdown -->
+        <div class="col-lg-4">
+            <div class="glass-panel p-4">
+                <h5 class="fw-bold text-white mb-4"><i class="fas fa-pie-chart text-cyan me-2"></i>Students per Department</h5>
+                <div style="height: 280px; position: relative;">
+                    <canvas id="deptChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Logs Table -->
+        <div class="col-lg-8">
+            <div class="glass-panel p-4 h-100">
+                <h5 class="fw-bold text-white mb-4"><i class="fas fa-list-ul text-cyan me-2"></i>Today's Log Check-ins</h5>
+                <div class="glass-table-container">
+                    <table class="glass-table">
+                        <thead>
+                            <tr>
+                                <th>Roll No</th>
+                                <th>Name</th>
+                                <th>Department</th>
+                                <th>Time</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if recent_attendance %}
+                                {% for att in recent_attendance %}
+                                <tr>
+                                    <td class="fw-semibold">{{ att.roll_number }}</td>
+                                    <td>{{ att.name }}</td>
+                                    <td>{{ att.department }}</td>
+                                    <td><i class="far fa-clock me-1 text-muted"></i>{{ att.time }}</td>
+                                    <td>
+                                        <span class="status-badge {{ att.status.lower() }}">
+                                            {{ att.status }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted py-4 small">
+                                        <i class="fas fa-circle-notch fa-spin me-2 text-cyan"></i>No attendance logged today.
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Pull stats JSON from Flask contexts
+    const weeklyData = {{ weekly_analytics | tojson }};
+    const monthlyData = {{ monthly_analytics | tojson }};
+    const deptData = {{ department_analytics | tojson }};
+    
+    // Trigger initialization in app.js
+    setupDashboardCharts(weeklyData, monthlyData, deptData);
+</script>
+{% endblock %}

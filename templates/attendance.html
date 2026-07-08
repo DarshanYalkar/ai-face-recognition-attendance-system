@@ -1,0 +1,161 @@
+{% extends 'base.html' %}
+
+{% block title %}Live Face Recognition Attendance - AURA AI{% endblock %}
+{% block page_heading %}Live Biometric Verification{% endblock %}
+
+{% block content %}
+<div class="container-fluid animate__animated animate__fadeIn">
+    <div class="row g-4">
+        <!-- 1. Live Camera Monitor -->
+        <div class="col-lg-7">
+            <div class="glass-panel p-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold text-white mb-0">
+                        <i class="fas fa-camera text-cyan me-2"></i>Active Video Feed
+                    </h5>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="dot blink" id="statusDot"></span>
+                        <span class="text-muted small" id="statusText">CAMERA STREAM ACTIVE</span>
+                    </div>
+                </div>
+
+                <!-- Video Viewport -->
+                <div class="webcam-container">
+                    <img id="liveFeedImg" class="webcam-feed" src="{{ url_for('video_feed_recognize') }}" alt="Live Face Attendance Feed">
+                    
+                    <div class="camera-overlay">
+                        <span class="dot blink"></span>
+                        <span class="text-white small">AI SCANNER RUNNING</span>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-3 mt-4">
+                    <button id="toggleFeedBtn" class="btn-glass flex-grow-1 justify-content-center">
+                        <i class="fas fa-pause me-2 text-warning"></i>Pause Camera Feed
+                    </button>
+                    <a href="{{ url_for('reports_view') }}" class="btn-glass flex-grow-1 justify-content-center">
+                        <i class="fas fa-file-invoice me-2 text-cyan"></i>View Today's Report
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Live Verification Check-Ins Logs -->
+        <div class="col-lg-5">
+            <div class="glass-panel p-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h5 class="fw-bold text-white mb-0">
+                        <i class="fas fa-history text-purple me-2"></i>Live Check-ins Today
+                    </h5>
+                    <span class="badge bg-dark border border-secondary text-cyan rounded-pill px-3 py-1" id="totalPresentBadge">0 Present</span>
+                </div>
+
+                <!-- Real-time scrollable check-in feed -->
+                <div id="checkinFeed" class="d-flex flex-column gap-2" style="max-height: 480px; overflow-y: auto; padding-right: 0.5rem;">
+                    <!-- Items will be injected via JS polling -->
+                    <div class="text-center text-muted py-5" id="noCheckinsPlaceholder">
+                        <i class="fas fa-circle-notch fa-spin fa-2x mb-3 text-cyan"></i>
+                        <p class="mb-0 small">Camera scanner active. Stand in front of the lens to log attendance logs...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const checkinFeed = document.getElementById('checkinFeed');
+    const noCheckinsPlaceholder = document.getElementById('noCheckinsPlaceholder');
+    const totalPresentBadge = document.getElementById('totalPresentBadge');
+    const toggleFeedBtn = document.getElementById('toggleFeedBtn');
+    const liveFeedImg = document.getElementById('liveFeedImg');
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+
+    let streamActive = true;
+    let loggedSessionIds = new Set();
+
+    // Toggle Camera Stream
+    toggleFeedBtn.addEventListener('click', function () {
+        if (streamActive) {
+            // Pause
+            liveFeedImg.src = '';
+            liveFeedImg.classList.add('d-none');
+            toggleFeedBtn.innerHTML = '<i class="fas fa-play me-2 text-success"></i>Resume Camera Feed';
+            statusDot.className = 'dot bg-danger';
+            statusDot.style.boxShadow = 'none';
+            statusText.textContent = 'CAMERA STREAM PAUSED';
+            streamActive = false;
+            showToast("Camera feed deactivated", "info");
+        } else {
+            // Resume
+            liveFeedImg.src = '{{ url_for("video_feed_recognize") }}';
+            liveFeedImg.classList.remove('d-none');
+            toggleFeedBtn.innerHTML = '<i class="fas fa-pause me-2 text-warning"></i>Pause Camera Feed';
+            statusDot.className = 'dot blink bg-success';
+            statusDot.style.boxShadow = '0 0 8px var(--accent-success)';
+            statusText.textContent = 'CAMERA STREAM ACTIVE';
+            streamActive = true;
+            showToast("Camera feed active", "success");
+        }
+    });
+
+    // Poll the Today's Attendance API every 2 seconds
+    function pollAttendance() {
+        fetch('/api/today_attendance')
+            .then(res => res.json())
+            .then(data => {
+                totalPresentBadge.textContent = `${data.length} Present`;
+                
+                if (data.length > 0) {
+                    if (noCheckinsPlaceholder) {
+                        noCheckinsPlaceholder.remove();
+                    }
+                    
+                    // Separate and show new records
+                    data.forEach(att => {
+                        const uniqueKey = `${att.student_id}_${att.time}`;
+                        if (!loggedSessionIds.has(uniqueKey)) {
+                            loggedSessionIds.add(uniqueKey);
+                            
+                            // Insert new element at top with animations
+                            const logCard = document.createElement('div');
+                            logCard.className = 'glass-card p-3 d-flex align-items-center justify-content-between animate__animated animate__fadeInDown border border-success-subtle';
+                            logCard.innerHTML = `
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="brand-logo" style="width:36px; height:36px; background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.3); color: var(--accent-success); box-shadow:none; font-size: 0.95rem;">
+                                        <i class="fas fa-check"></i>
+                                    </div>
+                                    <div>
+                                        <h6 class="fw-bold mb-0 text-white">${att.name}</h6>
+                                        <p class="text-muted mb-0 small">${att.student_id} | ${att.department}</p>
+                                    </div>
+                                </div>
+                                <div class="text-end">
+                                    <span class="status-badge ${att.status.toLowerCase()}">${att.status}</span>
+                                    <p class="text-muted small mb-0 mt-1"><i class="far fa-clock me-1"></i>${att.time}</p>
+                                </div>
+                            `;
+                            
+                            checkinFeed.insertBefore(logCard, checkinFeed.firstChild);
+                            
+                            // Audio notifications or Toast notifications on new check-in!
+                            showToast(`${att.name} marked ${att.status}!`, "success");
+                        }
+                    });
+                }
+            })
+            .catch(err => console.error("Error polling attendance:", err));
+    }
+
+    pollAttendance();
+    const pollTimer = setInterval(pollAttendance, 2000);
+
+    // Stop timer when leaving page
+    window.addEventListener('beforeunload', function() {
+        clearInterval(pollTimer);
+    });
+</script>
+{% endblock %}

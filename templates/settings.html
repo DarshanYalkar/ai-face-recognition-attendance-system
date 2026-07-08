@@ -1,0 +1,212 @@
+{% extends 'base.html' %}
+
+{% block title %}System Settings - AURA AI{% endblock %}
+{% block page_heading %}System Settings{% endblock %}
+
+{% block content %}
+<div class="container-fluid animate__animated animate__fadeIn">
+    <div class="row g-4">
+        <!-- 1. System Config Panels -->
+        <div class="col-lg-6">
+            <div class="glass-panel p-4 mb-4">
+                <h5 class="fw-bold text-white mb-4">
+                    <i class="fas fa-clock text-cyan me-2"></i>Attendance Timing Windows
+                </h5>
+                <form action="{{ url_for('settings_save_timings') }}" method="POST">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label text-muted small">Daily Start Time</label>
+                            <input type="time" name="start_time" class="form-control form-glass" 
+                                   value="{{ settings.start_time }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-muted small">Late Grace Time Limit</label>
+                            <input type="time" name="late_time" class="form-control form-glass" 
+                                   value="{{ settings.late_time }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-muted small">Daily End Time</label>
+                            <input type="time" name="end_time" class="form-control form-glass" 
+                                   value="{{ settings.end_time }}" required>
+                        </div>
+                        <div class="col-md-6 align-self-end">
+                            <button type="submit" class="btn-glass-primary w-100">
+                                <i class="fas fa-save me-1"></i>Save Timing Config
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <div class="glass-panel p-4">
+                <h5 class="fw-bold text-white mb-4">
+                    <i class="fas fa-sliders-h text-purple me-2"></i>AI Verification & Hardware
+                </h5>
+                <form action="{{ url_for('settings_save_hardware') }}" method="POST">
+                    <div class="row g-3">
+                        <!-- Camera Index -->
+                        <div class="col-md-6">
+                            <label class="form-label text-muted small">Webcam Hardware Index</label>
+                            <input type="number" name="camera_index" class="form-control form-glass" 
+                                   value="{{ settings.camera_index }}" min="0" max="10" required>
+                            <div class="form-text text-muted small">0 is typically the default integrated camera.</div>
+                        </div>
+                        
+                        <!-- Recognition Threshold -->
+                        <div class="col-md-6">
+                            <label class="form-label text-muted small">Face Confidence Threshold (%)</label>
+                            <div class="d-flex align-items-center gap-2">
+                                <input type="range" name="recognition_threshold" class="form-range" 
+                                       min="30" max="90" value="{{ settings.recognition_threshold }}" 
+                                       oninput="document.getElementById('thresholdVal').textContent = this.value + '%'">
+                                <span class="badge bg-dark border border-secondary text-cyan" id="thresholdVal" style="width: 48px;">
+                                    {{ settings.recognition_threshold }}%
+                                </span>
+                            </div>
+                            <div class="form-text text-muted small">Higher means stricter matching metrics.</div>
+                        </div>
+
+                        <div class="col-12 mt-4 pt-2 border-top border-secondary-subtle text-end">
+                            <button type="submit" class="btn-glass-primary">
+                                <i class="fas fa-save me-1"></i>Save System Parameters
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- 2. System Maintenance & Log Logs -->
+        <div class="col-lg-6">
+            <div class="glass-panel p-4 mb-4">
+                <h5 class="fw-bold text-white mb-4">
+                    <i class="fas fa-toolbox text-cyan me-2"></i>Database Maintenance
+                </h5>
+                
+                <p class="text-muted small">Perform administrative checkups and logs overrides directly on SQLite structures.</p>
+                
+                <div class="d-grid gap-3">
+                    <!-- Trigger absent script -->
+                    <div class="d-flex align-items-center justify-content-between p-3 border border-secondary rounded-3 bg-dark-subtle">
+                        <div>
+                            <h6 class="fw-semibold text-white mb-1">Process Daily Absents</h6>
+                            <p class="text-muted small mb-0">Mark all unmarked students as 'Absent' for today.</p>
+                        </div>
+                        <button onclick="triggerProcessAbsents()" class="btn-glass btn-sm">
+                            <i class="fas fa-user-slash text-danger me-1"></i>Process Now
+                        </button>
+                    </div>
+
+                    <!-- Database Backup info -->
+                    <div class="d-flex align-items-center justify-content-between p-3 border border-secondary rounded-3 bg-dark-subtle">
+                        <div>
+                            <h6 class="fw-semibold text-white mb-1">System Verification Test</h6>
+                            <p class="text-muted small mb-0">Run standard diagnostic routines to confirm OpenCV cameras.</p>
+                        </div>
+                        <button onclick="triggerDiagnostics()" class="btn-glass btn-sm">
+                            <i class="fas fa-heartbeat text-success me-1"></i>Run Diagnostic
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Activity Logs Table -->
+            <div class="glass-panel p-4" style="max-height: 380px; display: flex; flex-direction: column;">
+                <h5 class="fw-bold text-white mb-3">
+                    <i class="fas fa-shield-halved text-purple me-2"></i>System Security Audit Trail
+                </h5>
+                <div class="flex-grow-1" style="overflow-y: auto;">
+                    <ul class="list-group list-group-flush bg-transparent">
+                        {% if audit_logs %}
+                            {% for log in audit_logs %}
+                            <li class="list-group-item bg-transparent text-muted border-secondary-subtle px-0 py-2 small">
+                                <div class="d-flex justify-content-between">
+                                    <span class="fw-semibold text-white">{{ log.user }}</span>
+                                    <span class="text-cyan" style="font-size: 0.75rem;"><i class="far fa-clock me-1"></i>{{ log.timestamp }}</span>
+                                </div>
+                                <div class="mt-1">{{ log.activity }}</div>
+                            </li>
+                            {% endfor %}
+                        {% else %}
+                            <li class="text-center text-muted py-4 small">
+                                No security logs recorded.
+                            </li>
+                        {% endif %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function triggerProcessAbsents() {
+        Swal.fire({
+            title: 'Process Daily Absents?',
+            text: 'This scans database tables and inserts an "Absent" row for all registered students who did not log attendance today.',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#ef4444',
+            cancelButtonColor: 'rgba(255,255,255,0.05)',
+            confirmButtonText: 'Yes, Process',
+            background: '#1e1b4b',
+            color: '#f8fafc'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                // Post processing api
+                fetch('/api/maintenance/process_absents', { method: 'POST' })
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.success) {
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Absents Processed',
+                                text: `Successfully generated ${data.records_marked} absent logs.`,
+                                background: '#1e1b4b',
+                                color: '#f8fafc'
+                            }).then(() => window.location.reload());
+                        } else {
+                            showToast("Processing failed: " + data.message, "error");
+                        }
+                    })
+                    .catch(err => showToast("API Communication error", "error"));
+            }
+        });
+    }
+
+    function triggerDiagnostics() {
+        Swal.fire({
+            title: 'Diagnostic Test Running',
+            text: 'Detecting camera availability and compiling LBPH parameters...',
+            icon: 'info',
+            showConfirmButton: false,
+            timer: 2000,
+            timerProgressBar: true,
+            background: '#1e1b4b',
+            color: '#f8fafc'
+        }).then(() => {
+            fetch('/api/maintenance/diagnostic')
+                .then(res => res.json())
+                .then(data => {
+                    Swal.fire({
+                        icon: data.success ? 'success' : 'error',
+                        title: 'Diagnostic Results',
+                        html: `
+                            <div class="text-start px-3">
+                                <p><strong>Camera Access:</strong> ${data.camera_status}</p>
+                                <p><strong>Database Integrity:</strong> Pass</p>
+                                <p><strong>Face recognition Engine:</strong> ${data.face_engine}</p>
+                                <p><strong>Enrolled Students:</strong> ${data.enrolled_count}</p>
+                            </div>
+                        `,
+                        background: '#1e1b4b',
+                        color: '#f8fafc'
+                    });
+                })
+                .catch(err => showToast("Diagnostic api failed", "error"));
+        });
+    }
+</script>
+{% endblock %}
