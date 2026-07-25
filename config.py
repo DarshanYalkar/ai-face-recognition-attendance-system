@@ -1,4 +1,5 @@
 import os
+import datetime
 
 class Config:
     # Base directory
@@ -7,6 +8,12 @@ class Config:
     # Flask configuration
     SECRET_KEY = os.environ.get('SECRET_KEY', 'ai-face-recognition-attendance-secret-key')
     DEBUG = True
+    
+    # Session configuration (7 days persistent session lifetime)
+    PERMANENT_SESSION_LIFETIME = datetime.timedelta(days=7)
+    SESSION_REFRESH_EACH_REQUEST = True
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = 'Lax'
     
     # Database
     DATABASE_PATH = os.path.join(BASE_DIR, 'instance', 'database.db')
@@ -18,9 +25,6 @@ class Config:
     UPLOADS_DIR = os.path.join(STATIC_DIR, 'uploads')
     EXPORTS_DIR = os.path.join(BASE_DIR, 'exports')
     LOGS_DIR = os.path.join(BASE_DIR, 'logs')
-    
-    # Session lifetime (minutes)
-    PERMANENT_SESSION_LIFETIME = 30
     
     # Face Recognition Config defaults
     DEFAULT_RECOGNITION_THRESHOLD = 60.0  # Percentage confidence threshold for LBPH

@@ -401,6 +401,7 @@ def settings_save_hardware():
 # ==========================================
 
 @app.route('/api/settings/theme', methods=['POST'])
+@login_required
 def api_save_theme():
     """Stores preference for light/dark style sheet display."""
     data = request.json or {}
