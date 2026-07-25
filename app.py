@@ -1,6 +1,8 @@
 import os
 import datetime
 import io
+import cv2
+import numpy as np
 import pandas as pd
 from flask import Flask, render_template, request, redirect, url_for, session, flash, Response, jsonify
 from config import Config
@@ -40,6 +42,11 @@ def login_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
         if not session.get('logged_in'):
+            # For API/AJAX calls, return JSON 401 instead of a page redirect
+            if (request.path.startswith('/api/') or
+                    request.path.startswith('/video_feed/') or
+                    'application/json' in (request.accept_mimetypes.best or '')):
+                return jsonify({'error': 'Unauthorized', 'status': 'unauthenticated'}), 401
             flash("Please login to access the administration dashboard.", "error")
             return redirect(url_for('login'))
         return f(*args, **kwargs)
@@ -190,13 +197,12 @@ def student_create():
     success = Student.create(student_id, roll_number, name, department, semester, email, phone, photo_path)
     if success:
         SystemLog.add(f"Created student profile: {name} ({student_id})", user=session.get('username'))
-        # Trigger face engine model rebuild
-        get_face_engine().train()
-        flash("Student profile successfully registered and model trained.", "success")
+        flash(f"Student '{name}' saved! Now scan their face to complete registration.", "success")
+        # Redirect to edit/scan page so face scanning can happen immediately
+        return redirect(url_for('students_list', action='edit', student_id=student_id))
     else:
-        flash("Failed to register student. Verification ID or Roll Number already exists.", "error")
-        
-    return redirect(url_for('students_list'))
+        flash("Failed to register student. Student ID or Roll Number already exists.", "error")
+        return redirect(url_for('students_list', action='new'))
 
 @app.route('/student/update/<student_id>', methods=['POST'])
 @login_required
@@ -481,12 +487,31 @@ def gen_register_frames(student_id):
     register_status[student_id] = {'count': 0, 'status': 'capturing'}
     
     camera_idx = int(SystemSetting.get('camera_index', Config.DEFAULT_CAMERA_INDEX))
-    cap = cv2.VideoCapture(camera_idx)
+    
+    # Try DirectShow backend first (most reliable on Windows), then default
+    cap = cv2.VideoCapture(camera_idx, cv2.CAP_DSHOW)
+    if not cap.isOpened():
+        cap = cv2.VideoCapture(camera_idx)
+    if not cap.isOpened() and camera_idx == 0:
+        # Last resort: try camera index 1
+        cap = cv2.VideoCapture(1, cv2.CAP_DSHOW)
     
     if not cap.isOpened():
         register_status[student_id]['status'] = 'failed'
+        # Yield a single error frame so the browser doesn't stall silently
+        error_img = np.zeros((240, 320, 3), dtype=np.uint8)
+        cv2.putText(error_img, "Camera not found!", (30, 100),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.9, (0, 0, 255), 2)
+        cv2.putText(error_img, "Check Settings > Camera Index", (10, 140),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, (180, 180, 180), 1)
+        _, jpeg = cv2.imencode('.jpg', error_img)
+        yield (b'--frame\r\nContent-Type: image/jpeg\r\n\r\n' + jpeg.tobytes() + b'\r\n\r\n')
         return
         
+    # Set reasonable frame resolution
+    cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+    cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+    
     count = 0
     engine = get_face_engine()
     
@@ -500,7 +525,7 @@ def gen_register_frames(student_id):
         
         if len(faces) > 0:
             x, y, w, h = faces[0]
-            # Draw yellow box during capture
+            # Draw cyan box during capture
             cv2.rectangle(frame, (x, y), (x+w, y+h), (0, 255, 255), 2)
             
             count += 1
@@ -511,11 +536,11 @@ def gen_register_frames(student_id):
             img_path = os.path.join(Config.FACES_DIR, f"{student_id}_{count}.jpg")
             cv2.imwrite(img_path, face_roi)
             
-            cv2.putText(frame, f"Saving Sample {count}/20", (x, y-10), 
+            cv2.putText(frame, f"Capturing {count}/20 - Stay Still", (x, y-12), 
                         cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 0), 2)
         else:
-            cv2.putText(frame, "Align Face in Scanner Box", (30, 40), 
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 255), 2)
+            cv2.putText(frame, "Center your face in the frame", (30, 40), 
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 200, 255), 2)
             
         ret, jpeg = cv2.imencode('.jpg', frame)
         if not ret:
@@ -527,15 +552,26 @@ def gen_register_frames(student_id):
     cap.release()
     register_status[student_id]['status'] = 'completed'
     
-    # Re-train model since we have new samples!
+    # Re-train model since we have new samples
     engine.train()
 
 def gen_recognize_frames():
     """Generator identifying facial vectors in live camera frames and recording logs."""
     camera_idx = int(SystemSetting.get('camera_index', Config.DEFAULT_CAMERA_INDEX))
-    cap = cv2.VideoCapture(camera_idx)
+    
+    # Use DirectShow on Windows for reliability
+    cap = cv2.VideoCapture(camera_idx, cv2.CAP_DSHOW)
+    if not cap.isOpened():
+        cap = cv2.VideoCapture(camera_idx)
+    if not cap.isOpened() and camera_idx == 0:
+        cap = cv2.VideoCapture(1, cv2.CAP_DSHOW)
     
     if not cap.isOpened():
+        error_img = np.zeros((240, 320, 3), dtype=np.uint8)
+        cv2.putText(error_img, "Camera not found!", (30, 100),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.9, (0, 0, 255), 2)
+        _, jpeg = cv2.imencode('.jpg', error_img)
+        yield (b'--frame\r\nContent-Type: image/jpeg\r\n\r\n' + jpeg.tobytes() + b'\r\n\r\n')
         return
         
     engine = get_face_engine()
@@ -615,4 +651,5 @@ if __name__ == '__main__':
         init_db()
         get_face_engine()
         
-    app.run(host='0.0.0.0', port=5000)
+    port = int(os.environ.get('PORT', 5000))
+    app.run(host='0.0.0.0', port=port)
