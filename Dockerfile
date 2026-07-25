@@ -4,40 +4,28 @@ FROM python:3.11-slim
 # Prevent python from writing pyc files and buffering stdout/stderr
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
+ENV PORT=5000
 
-# Install system dependencies required for OpenCV and dlib compilation
+# Install minimal system dependencies (no heavy compilation tools)
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
-    cmake \
-    gfortran \
-    libgraphicsmagick1-dev \
-    libatlas-base-dev \
-    libavcodec-dev \
-    libavformat-dev \
-    libswscale-dev \
-    libv4l-dev \
-    libx11-dev \
-    libxvidcore-dev \
-    libx264-dev \
+    libglib2.0-0 \
+    libsm6 \
+    libxrender1 \
+    libxext6 \
+    libgl1-mesa-glx \
     libjpeg-dev \
     libpng-dev \
-    libtiff-dev \
-    libgtk-3-dev \
-    libgl1-mesa-glx \
-    libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/*
 
 # Set working directory
 WORKDIR /app
 
-# Copy requirements file first for caching
+# Copy requirements file first for layer caching
 COPY requirements.txt .
 
-# Upgrade pip and install wheel
-RUN pip install --no-cache-dir --upgrade pip setuptools wheel
-
-# Install python dependencies (including dlib / face_recognition which compiles here)
-RUN pip install --no-cache-dir -r requirements.txt
+# Upgrade pip and install packages using pre-built wheels (no compilation)
+RUN pip install --no-cache-dir --upgrade pip setuptools wheel && \
+    pip install --no-cache-dir -r requirements.txt
 
 # Copy application files
 COPY . .
@@ -45,5 +33,5 @@ COPY . .
 # Expose server port
 EXPOSE 5000
 
-# Set default start command with Gunicorn
-CMD ["gunicorn", "--bind", "0.0.0.0:5000", "app:app", "--workers", "1", "--threads", "2", "--timeout", "120"]
+# Start with Gunicorn, binding to PORT env var for Render compatibility
+CMD gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 2 --timeout 120

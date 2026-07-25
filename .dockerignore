@@ -1,0 +1,14 @@
+.git
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.env
+*.db
+instance/
+logs/
+exports/
+static/faces/
+static/uploads/
+*.bat
+tests/
